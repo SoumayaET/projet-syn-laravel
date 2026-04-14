@@ -11,8 +11,17 @@ class Cafe extends Model
     protected $fillable = [
         'name',
         'address',
+        'type',
         'phone',
         'image',
-        'average_price',
+        'description',
+        'ambiance',
+        'services',
+        'nearby_activities',
+        'map_url'
     ];
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

@@ -3,12 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use App\Models\User;                  // ✅ استيراد User model
+use Illuminate\Support\Facades\Hash;  // ✅ استيراد Hash
+use Illuminate\Support\Facades\Auth;  // ✅ استيراد Auth facade
+
 
 class AuthController extends Controller
 {
-    // LOGIN
     public function login(Request $request)
     {
         $request->validate([
@@ -16,30 +17,22 @@ class AuthController extends Controller
             'password' => 'required'
         ]);
 
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user) {
+        if (!Auth::attempt($request->only('email','password'))) {
             return response()->json([
-                'message' => 'User not found'
-            ], 404);
-        }
-
-        if (!Hash::check($request->password, $user->password)) {
-            return response()->json([
-                'message' => 'Incorrect password'
+                'message' => 'Invalid credentials'
             ], 401);
         }
+
+        $user = Auth::user();
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Login successful',
             'user' => $user,
             'token' => $token
         ]);
     }
 
-    // LOGOUT
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();

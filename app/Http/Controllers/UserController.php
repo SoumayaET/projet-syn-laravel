@@ -18,26 +18,28 @@ class UserController extends Controller
 
     // إضافة مستخدم
     public function store(Request $request)
-    {
-        $request->validate([
-            'name'     => 'required',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
-            'role'     => 'required'
-        ]);
+        {
+            $request->validate([
+                'name'     => 'required|string|max:255',
+                'email'    => 'required|email|unique:users,email',
+                'password' => 'required|min:6',
+            ]);
 
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
-            'role'     => $request->role,
-        ]);
+            $user = User::create([
+                'name'     => $request->name,
+                'email'    => $request->email,
+                'password' => Hash::make($request->password),
+                'role'     => 'owner',
+            ]);
 
-        return response()->json([
-            'message' => 'User created successfully',
-            'user'    => $user
-        ]);
-    }
+            // 🔥 login مباشرة
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'user'  => $user,
+                'token' => $token
+            ]);
+        }
 
     // عرض مستخدم واحد
     public function show(User $user)

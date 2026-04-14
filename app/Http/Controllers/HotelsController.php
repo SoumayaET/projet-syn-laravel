@@ -4,20 +4,19 @@ namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use App\Models\Hotels;
+use App\Models\Hotel;
 use Illuminate\Http\Request;
 
 class HotelsController extends Controller
 {
-    // عرض قائمة الفنادق
+    // عرض الفنادق
     public function index()
     {
-        $hotels = Hotels::select('id', 'name', 'address', 'stars', 'phone', 'image')->get();
+        $hotels = Hotel::all();
 
-        // إضافة رابط الصورة الكامل لكل فندق
         $hotels->map(function ($hotel) {
-            $hotel->image_url = $hotel->image 
-                ? asset('storage/hotels/image/' . $hotel->image) 
+            $hotel->image_url = $hotel->image
+                ? asset('storage/hotels/image/' . $hotel->image)
                 : null;
             return $hotel;
         });
@@ -25,91 +24,96 @@ class HotelsController extends Controller
         return response()->json($hotels);
     }
 
-    // إضافة فندق جديد
+    // إضافة فندق
     public function store(Request $request)
     {
         $request->validate([
-            'name'           => 'required',
-            'address'        => 'required',
-            'stars'          => 'required|integer',
-            'phone'          => 'required',
-            // 'destination_id' => 'required|integer',
-            // 'owner_id'       => 'required|integer',
-            'image'          => 'required|image'
+            'name'     => 'required',
+            'address'  => 'required',
+            'stars'    => 'required|integer|min:1|max:5',
+            'phone'    => 'required',
+            'image'    => 'nullable|image'
         ]);
 
-        $imageName = Str::random(10) . '.' . $request->image->getClientOriginalExtension();
-        Storage::disk('public')->putFileAs('hotels/image', $request->image, $imageName);
+        $data = $request->all();
 
-        $hotel = Hotels::create($request->post() + ['image' => $imageName]);
+        // رفع الصورة
+        if ($request->hasFile('image')) {
+            $imageName = Str::random(10) . '.' . $request->image->getClientOriginalExtension();
+            Storage::disk('public')->putFileAs('hotels/image', $request->image, $imageName);
+            $data['image'] = $imageName;
+        }
 
-        return response()->json([
-            'message'   => 'Hotel added successfully',
-            'hotel'     => $hotel,
-            'image_url' => asset('storage/hotels/image/' . $imageName)
-        ]);
-    }
+        $hotel = Hotel::create($data);
 
-    // عرض فندق محدد
-    public function show(Hotels $hotels)
-    {
-        $hotels->image_url = $hotels->image 
-            ? asset('storage/hotels/image/' . $hotels->image) 
+        $hotel->image_url = $hotel->image
+            ? asset('storage/hotels/image/' . $hotel->image)
             : null;
 
         return response()->json([
-            'hotel' => $hotels
+            'message' => 'Hotel added successfully',
+            'hotel'   => $hotel
         ]);
     }
 
-    // تحديث فندق
-    public function update(Request $request, Hotels $hotels)
+    // عرض فندق واحد
+    public function show(Hotel $hotel)
+    {
+        $hotel->image_url = $hotel->image
+            ? asset('storage/hotels/image/' . $hotel->image)
+            : null;
+
+        return response()->json($hotel);
+    }
+
+    // تحديث
+    public function update(Request $request, Hotel $hotel)
     {
         $request->validate([
-            'name'           => 'required',
-            'address'        => 'required',
-            'stars'          => 'required|integer',
-            'phone'          => 'required',
-            // 'destination_id' => 'required|integer',
-            // 'owner_id'       => 'nullable|integer',
-            'image'          => 'nullable|image'
+            'name'     => 'required',
+            'address'  => 'required',
+            'stars'    => 'required|integer|min:1|max:5',
+            'phone'    => 'required',
+            'image'    => 'nullable|image'
         ]);
 
-        $hotels->fill($request->post())->update();
+        $data = $request->all();
 
         if ($request->hasFile('image')) {
-            if ($hotels->image && Storage::disk('public')->exists("hotels/image/{$hotels->image}")) {
-                Storage::disk('public')->delete("hotels/image/{$hotels->image}");
+
+            if ($hotel->image && Storage::disk('public')->exists("hotels/image/".$hotel->image)) {
+                Storage::disk('public')->delete("hotels/image/".$hotel->image);
             }
 
             $imageName = Str::random(10) . '.' . $request->image->getClientOriginalExtension();
             Storage::disk('public')->putFileAs('hotels/image', $request->image, $imageName);
 
-            $hotels->image = $imageName;
-            $hotels->save();
+            $data['image'] = $imageName;
         }
 
-        $hotels->image_url = $hotels->image 
-            ? asset('storage/hotels/image/' . $hotels->image) 
+        $hotel->update($data);
+
+        $hotel->image_url = $hotel->image
+            ? asset('storage/hotels/image/' . $hotel->image)
             : null;
 
         return response()->json([
             'message' => 'Hotel updated successfully',
-            'hotel'   => $hotels
+            'hotel'   => $hotel
         ]);
     }
 
-    // حذف فندق
-    public function destroy(Hotels $hotels)
+    // حذف
+    public function destroy(Hotel $hotel)
     {
-        if ($hotels->image && Storage::disk('public')->exists("hotels/image/{$hotels->image}")) {
-            Storage::disk('public')->delete("hotels/image/{$hotels->image}");
+        if ($hotel->image && Storage::disk('public')->exists("hotels/image/".$hotel->image)) {
+            Storage::disk('public')->delete("hotels/image/".$hotel->image);
         }
 
-        $hotels->delete();
+        $hotel->delete();
 
         return response()->json([
-            'message' => 'Hotel deleted successfully'
+            'message' => 'Deleted successfully'
         ]);
     }
 }

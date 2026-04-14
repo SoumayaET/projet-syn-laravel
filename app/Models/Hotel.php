@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Hotels extends Model
+class Hotel extends Model
 {
     protected $table = 'hotels';
 
@@ -15,9 +15,17 @@ class Hotels extends Model
         'stars',
         'phone',
         'image',
-        // 'destination_id',
-        // 'owner_id',
+        'description',
+        'room_types',
+        'amenities',
+        'facilities',
+        'nearby_activities',
+        'map_url'
     ];
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 
     // علاقة: الفندق ينتمي إلى وجهة (Destination)
     // public function destination()
